@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat Transaksi — CloudTech Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+  <nav class="bg-slate-900 text-white px-6 py-4 shadow">
+    <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4">
+      <div class="flex items-center gap-6">
+        <a href="/" class="font-bold text-lg tracking-wide">CloudTech <span class="text-sky-400">Store</span></a>
+        <div class="flex gap-4 text-sm">
+          <a href="/" class="text-slate-300 hover:text-white">Katalog</a>
+          <a href="/orders.html" class="text-sky-400 font-semibold">Riwayat Transaksi</a>
+          <a href="/admin.html" class="text-slate-300 hover:text-white">Panel Admin</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto p-6">
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold">Riwayat Transaksi Terbaru (PostgreSQL)</h2>
+        <button onclick="loadOrders()" class="px-3 py-1.5 text-xs rounded bg-slate-100 hover:bg-slate-200 font-medium">Refresh</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase bg-slate-100 text-slate-600">
+            <tr>
+              <th class="px-4 py-2">ID</th>
+              <th class="px-4 py-2">Produk</th>
+              <th class="px-4 py-2">Qty</th>
+              <th class="px-4 py-2">Total</th>
+              <th class="px-4 py-2">Waktu</th>
+            </tr>
+          </thead>
+          <tbody id="order-list" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const fmt = (n) => "Rp " + Number(n).toLocaleString("id-ID");
+
+    async function loadOrders() {
+      try {
+        const res = await fetch("/api/orders");
+        const orders = await res.json();
+        document.getElementById("order-list").innerHTML = orders.length
+          ? orders.map(o => `
+              <tr>
+                <td class="px-4 py-2 font-mono">#${o.id}</td>
+                <td class="px-4 py-2 font-medium">${o.product_name}</td>
+                <td class="px-4 py-2">${o.quantity}</td>
+                <td class="px-4 py-2">${fmt(o.total_price)}</td>
+                <td class="px-4 py-2 text-slate-400">${new Date(o.created_at).toLocaleString("id-ID")}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada transaksi.</td></tr>`;
+      } catch (e) {
+        document.getElementById("order-list").innerHTML =
+          `<tr><td colspan="5" class="px-4 py-6 text-center text-rose-500">Gagal memuat data dari API.</td></tr>`;
+      }
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>

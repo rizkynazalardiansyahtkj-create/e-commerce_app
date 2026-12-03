@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin CRUD — CloudTech Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+  <nav class="bg-slate-900 text-white px-6 py-4 shadow">
+    <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4">
+      <div class="flex items-center gap-6">
+        <a href="/" class="font-bold text-lg tracking-wide">CloudTech <span class="text-sky-400">Store</span></a>
+        <div class="flex gap-4 text-sm">
+          <a href="/" class="text-slate-300 hover:text-white">Katalog</a>
+          <a href="/orders.html" class="text-slate-300 hover:text-white">Riwayat Transaksi</a>
+          <a href="/admin.html" class="text-sky-400 font-semibold">Panel Admin</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto p-6 space-y-6">
+    <!-- Form Create / Update -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+      <h2 id="form-title" class="text-lg font-bold mb-4">Tambah Produk Baru</h2>
+      <form id="product-form" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+        <input type="hidden" id="prod-id" />
+        <input id="prod-name" type="text" placeholder="Nama Produk" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="prod-category" type="text" placeholder="Kategori (mis: Hardware)" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="prod-price" type="number" placeholder="Harga (Rp)" required class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="prod-stock" type="number" placeholder="Stok" required class="border rounded-lg px-3 py-2 text-sm" />
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white font-semibold rounded-lg px-4 py-2 text-sm">Simpan</button>
+          <button type="button" id="cancel-btn" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-3 py-2 text-sm">Batal</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tabel Kelola Produk -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+      <h2 class="text-lg font-bold mb-3">Daftar Produk (Database)</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase bg-slate-100 text-slate-600">
+            <tr>
+              <th class="px-4 py-2">ID</th>
+              <th class="px-4 py-2">Nama</th>
+              <th class="px-4 py-2">Kategori</th>
+              <th class="px-4 py-2">Harga</th>
+              <th class="px-4 py-2">Stok</th>
+              <th class="px-4 py-2 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-product-list" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const fmt = (n) => "Rp " + Number(n).toLocaleString("id-ID");
+
+    async function loadAdminProducts() {
+      const res = await fetch("/api/products");
+      const products = await res.json();
+      document.getElementById("admin-product-list").innerHTML = products.map(p => `
+        <tr>
+          <td class="px-4 py-2 font-mono">#${p.id}</td>
+          <td class="px-4 py-2 font-medium">${p.name}</td>
+          <td class="px-4 py-2">${p.category}</td>
+          <td class="px-4 py-2">${fmt(p.price)}</td>
+          <td class="px-4 py-2">${p.stock}</td>
+          <td class="px-4 py-2 text-right space-x-2">
+            <button onclick='editProduct(${JSON.stringify(p)})' class="text-sky-600 hover:underline font-medium">Edit</button>
+            <button onclick="deleteProduct(${p.id})" class="text-rose-600 hover:underline font-medium">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("prod-id").value;
+      const payload = {
+        name: document.getElementById("prod-name").value,
+        category: document.getElementById("prod-category").value,
+        price: Number(document.getElementById("prod-price").value),
+        stock: Number(document.getElementById("prod-stock").value)
+      };
+
+      const url = id ? `/api/products/${id}` : "/api/products";
+      const method = id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        resetForm();
+        loadAdminProducts();
+      } else {
+        alert("Gagal menyimpan produk!");
+      }
+    });
+
+    function editProduct(p) {
+      document.getElementById("form-title").textContent = `Edit Produk #${p.id}`;
+      document.getElementById("prod-id").value = p.id;
+      document.getElementById("prod-name").value = p.name;
+      document.getElementById("prod-category").value = p.category;
+      document.getElementById("prod-price").value = p.price;
+      document.getElementById("prod-stock").value = p.stock;
+      document.getElementById("cancel-btn").classList.remove("hidden");
+    }
+
+    function resetForm() {
+      document.getElementById("form-title").textContent = "Tambah Produk Baru";
+      document.getElementById("product-form").reset();
+      document.getElementById("prod-id").value = "";
+      document.getElementById("cancel-btn").classList.add("hidden");
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm("Yakin hapus produk ini?")) return;
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if (res.ok) loadAdminProducts();
+    }
+
+    loadAdminProducts();
+  </script>
+</body>
+</html>
